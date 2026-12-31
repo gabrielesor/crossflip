@@ -5,7 +5,7 @@ import { languages, translations } from '../site/i18n.mjs';
 
 const root = new URL('../site/', import.meta.url);
 const publicFiles = [
-  '.nojekyll', 'app.mjs', 'game.mjs', 'i18n.mjs', 'icons/icon-180.png', 'icons/icon-192.png',
+  '.nojekyll', 'app.mjs', 'assets/unicorn.webp', 'game.mjs', 'i18n.mjs', 'icons/icon-180.png', 'icons/icon-192.png',
   'icons/icon-512.png', 'icons/icon-maskable.png', 'index.html', 'manifest.webmanifest', 'state.mjs',
   'styles.css', 'sw.js', 'version.mjs',
 ];

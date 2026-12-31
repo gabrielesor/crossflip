@@ -1,11 +1,11 @@
 /* Each release precaches one coherent shell. Keep the version in sync with version.mjs. */
-const VERSION = '1.1.1';
+const VERSION = '2.0.0';
 const scope = self.registration.scope;
 const prefix = 'crossflip:' + scope + ':';
 const cacheName = prefix + VERSION;
 const assets = [
   'index.html', 'styles.css', 'app.mjs', 'game.mjs', 'i18n.mjs', 'state.mjs', 'version.mjs',
-  'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'manifest.webmanifest', 'assets/unicorn.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable.png',
 ];
 const assetURLs = new Set(assets.map(path => new URL(path, scope).href));

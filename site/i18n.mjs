@@ -100,9 +100,95 @@ const messages = {
   ],
 };
 
+const editionKeys = [
+  'mode', 'free', 'dailyMode', 'sizeLabel', 'difficulty', 'theme',
+  'themeLight', 'themeDark', 'themeOriginal', 'themeUnicorn', 'themeTerminal',
+  'lightDescription', 'darkDescription', 'originalDescription', 'unicornDescription', 'terminalDescription',
+  'dailyDescription', 'legacyDescription', 'today', 'starterPrompt',
+  'records', 'recordsEmpty', 'freeRecord', 'dailyRecord', 'legacyRecord', 'undated', 'storageWarning',
+];
+
+const edition = {
+  en: [
+    'Game mode', 'Free Play', 'Daily Challenge', 'Grid size', 'Difficulty', 'Theme',
+    'Light', 'Dark', 'Original', 'Unicorn', 'Terminal',
+    'Bright indigo and warm yellow.', 'Deep ink and cool mint.', 'Parchment, plum and amber.',
+    'Pastel lilac with a unicorn mascot.', 'Green lights on a dark console.',
+    'Everyone gets the same {size} · {difficulty} puzzle. A new one arrives at midnight UTC.',
+    'This is your saved 5×5 Daily from the earlier version. You can finish it or open today’s 4×4.',
+    'Open today’s puzzle', 'Try tapping the center tile.',
+    'Records', 'Finish a puzzle to see your best score here.',
+    '{size} · {difficulty} · {moves} moves', '{date} · Daily · {size} · {moves} moves',
+    '{date} · Original Daily · {size} · {moves} moves', 'Date unavailable', 'This browser could not save your progress.',
+  ],
+  it: [
+    'Modalità di gioco', 'Gioco libero', 'Sfida del giorno', 'Dimensione griglia', 'Difficoltà', 'Tema',
+    'Chiaro', 'Scuro', 'Originale', 'Unicorno', 'Terminale',
+    'Indaco brillante e giallo caldo.', 'Inchiostro scuro e verde menta.', 'Pergamena, prugna e ambra.',
+    'Lilla pastello con una mascotte unicorno.', 'Luci verdi su una console scura.',
+    'Tutti giocano allo stesso schema {size} · {difficulty}. Cambia a mezzanotte UTC.',
+    'Questa è la sfida 5×5 salvata nella versione precedente. Puoi finirla o aprire lo schema 4×4 di oggi.',
+    'Apri lo schema di oggi', 'Prova a toccare la casella centrale.',
+    'Record', 'Completa uno schema per vedere qui il tuo record.',
+    '{size} · {difficulty} · {moves} mosse', '{date} · Sfida del giorno · {size} · {moves} mosse',
+    '{date} · Sfida originale · {size} · {moves} mosse', 'Data non disponibile', 'Il browser non ha potuto salvare i progressi.',
+  ],
+  es: [
+    'Modo de juego', 'Juego libre', 'Reto diario', 'Tamaño del tablero', 'Dificultad', 'Tema',
+    'Claro', 'Oscuro', 'Original', 'Unicornio', 'Terminal',
+    'Índigo vivo y amarillo cálido.', 'Tinta oscura y verde menta.', 'Pergamino, ciruela y ámbar.',
+    'Lila pastel con una mascota unicornio.', 'Luces verdes en una consola oscura.',
+    'Todo el mundo juega el mismo tablero {size} · {difficulty}. Cambia a medianoche UTC.',
+    'Este es tu reto 5×5 guardado en la versión anterior. Puedes terminarlo o abrir el tablero 4×4 de hoy.',
+    'Abrir el tablero de hoy', 'Prueba a tocar la casilla del centro.',
+    'Récords', 'Completa un tablero para ver tu récord aquí.',
+    '{size} · {difficulty} · {moves} movimientos', '{date} · Reto diario · {size} · {moves} movimientos',
+    '{date} · Reto original · {size} · {moves} movimientos', 'Fecha no disponible', 'El navegador no pudo guardar tu progreso.',
+  ],
+  sl: [
+    'Način igre', 'Prosta igra', 'Dnevni izziv', 'Velikost mreže', 'Težavnost', 'Tema',
+    'Svetla', 'Temna', 'Izvirna', 'Samorog', 'Terminal',
+    'Živa indigo in topla rumena.', 'Temno črnilo in hladna meta.', 'Pergament, sliva in jantar.',
+    'Pastelna vijolična z maskoto samoroga.', 'Zelene luči na temni konzoli.',
+    'Vsi rešujejo isto uganko {size} · {difficulty}. Nova je na voljo ob polnoči po UTC.',
+    'To je tvoja shranjena dnevna uganka 5×5 iz prejšnje različice. Lahko jo dokončaš ali odpreš današnjo mrežo 4×4.',
+    'Odpri današnjo uganko', 'Poskusi se dotakniti sredinskega polja.',
+    'Rekordi', 'Dokončaj uganko, da se tu prikaže tvoj rekord.',
+    '{size} · {difficulty} · Število potez: {moves}', '{date} · Dnevni izziv · {size} · Število potez: {moves}',
+    '{date} · Izvirni dnevni izziv · {size} · Število potez: {moves}', 'Datum ni na voljo', 'Brskalnik ni mogel shraniti napredka.',
+  ],
+  zh: [
+    '游戏模式', '自由游戏', '每日挑战', '棋盘大小', '难度', '主题',
+    '浅色', '深色', '经典', '独角兽', '终端',
+    '明亮的靛蓝与暖黄。', '深墨色与清凉薄荷绿。', '羊皮纸色、梅紫色与琥珀色。',
+    '淡紫色与独角兽吉祥物。', '深色控制台上的绿色灯光。',
+    '所有人挑战同一个 {size} · {difficulty} 关卡。每天在协调世界时（UTC）零点更新。',
+    '这是你在旧版本保存的 5×5 每日关卡。你可以继续完成它，也可以打开今天的 4×4 关卡。',
+    '打开今日关卡', '试试点击正中央的格子。',
+    '记录', '完成一个关卡后，你的最佳成绩会显示在这里。',
+    '{size} · {difficulty} · {moves} 步', '{date} · 每日挑战 · {size} · {moves} 步',
+    '{date} · 经典每日挑战 · {size} · {moves} 步', '无日期', '此浏览器未能保存你的进度。',
+  ],
+  ko: [
+    '게임 모드', '자유 플레이', '오늘의 도전', '보드 크기', '난이도', '테마',
+    '라이트', '다크', '오리지널', '유니콘', '터미널',
+    '밝은 남색과 따뜻한 노란색.', '짙은 잉크색과 시원한 민트색.', '양피지색, 자두색, 호박색.',
+    '유니콘 마스코트와 파스텔 라일락색.', '어두운 콘솔 위의 초록빛.',
+    '모두가 같은 {size} · {difficulty} 퍼즐을 풉니다. 새 퍼즐은 UTC 자정에 열립니다.',
+    '이전 버전에서 저장한 5×5 일일 퍼즐입니다. 계속 풀거나 오늘의 4×4 퍼즐을 열 수 있습니다.',
+    '오늘의 퍼즐 열기', '가운데 칸을 눌러 보세요.',
+    '기록', '퍼즐을 풀면 최고 기록이 여기에 표시됩니다.',
+    '{size} · {difficulty} · {moves}회', '{date} · 오늘의 도전 · {size} · {moves}회',
+    '{date} · 이전 일일 퍼즐 · {size} · {moves}회', '날짜 없음', '이 브라우저에서 진행 상황을 저장하지 못했습니다.',
+  ],
+};
+
 export const languages = Object.keys(messages);
 export const translations = Object.fromEntries(Object.entries(messages).map(([locale, values]) => [
-  locale, Object.fromEntries(keys.map((key, index) => [key, values[index]])),
+  locale, Object.fromEntries([
+    ...keys.map((key, index) => [key, values[index]]),
+    ...editionKeys.map((key, index) => [key, edition[locale][index]]),
+  ]),
 ]));
 
 export function detectLanguage(preferences) {

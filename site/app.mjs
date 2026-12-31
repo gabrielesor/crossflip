@@ -1,27 +1,37 @@
-import { SIZE, COUNT, boardAfter, solve, utcDay, weight } from './game.mjs';
+import { DAILY_SIZE, DAILY_DIFFICULTY, boardAfter, solve, starter, utcDay, weight } from './game.mjs';
 import { detectLanguage, translate } from './i18n.mjs';
-import { STORAGE_KEY, MAX_HISTORY, readState, puzzleFor, freshPuzzle, bestKey, recordWin } from './state.mjs';
+import {
+  STORAGE_KEY, LEGACY_KEY, MAX_HISTORY, readState, freePuzzle, freshFreePuzzle,
+  dailyPuzzle, bestKey, recordWin, recordEntries,
+} from './state.mjs';
 import { VERSION } from './version.mjs';
 
 const element = id => document.getElementById(id);
-let serialized = null;
-try { serialized = localStorage.getItem(STORAGE_KEY); } catch {
-  // The game remains playable when browser storage is blocked.
+function load(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
-const state = readState(serialized);
+
+const state = readState(load(STORAGE_KEY), load(LEGACY_KEY));
 const browserLanguage = detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language || 'en']);
 const locale = () => state.locale ?? browserLanguage;
 const t = (key, values) => translate(locale(), key, values);
 const number = value => new Intl.NumberFormat(locale()).format(value);
-const puzzle = () => state.puzzles[state.mode];
-state.puzzles[state.mode] = puzzleFor(state, state.mode);
+const sizeLabel = size => number(size) + '×' + number(size);
+const dateLabel = day => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day));
+const puzzle = () => state.mode === 'free' ? freePuzzle(state) : (state.daily.games[state.daily.active] ?? dailyPuzzle(state));
+const activeSize = active => state.mode === 'free' ? state.free.size : active.legacy ? 5 : DAILY_SIZE;
+
 let hint = null;
 let announcement = null;
 let installPrompt;
+let storageWarning = false;
 
 function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {
-    // Storage access can be disabled or full.
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    storageWarning = false;
+  } catch {
+    storageWarning = true;
   }
 }
 
@@ -38,77 +48,121 @@ function localize() {
   document.querySelectorAll('[data-i18n-aria]').forEach(node => {
     node.setAttribute('aria-label', t(node.dataset.i18nAria));
   });
-  document.querySelector('meta[name=description]').content = t('description');
+  document.querySelector('meta[name=description]').content = t('instructions');
   element('install-guidance').textContent = t(installGuidance());
   element('language').value = locale();
 }
 
-function coordinates(index) {
-  return { row: Math.floor(index / SIZE) + 1, column: index % SIZE + 1 };
+function coordinates(index, size) {
+  return { row: Math.floor(index / size) + 1, column: index % size + 1 };
 }
 
 const board = element('board');
-const cells = Array.from({ length: COUNT }, (_, index) => {
-  const cell = document.createElement('button');
-  cell.type = 'button';
-  cell.addEventListener('click', () => move(index));
-  cell.addEventListener('keydown', event => {
-    const { row, column } = coordinates(index);
-    const next = {
-      ArrowUp: row > 1 ? index - SIZE : index,
-      ArrowDown: row < SIZE ? index + SIZE : index,
-      ArrowLeft: column > 1 ? index - 1 : index,
-      ArrowRight: column < SIZE ? index + 1 : index,
-      Home: index - column + 1,
-      End: index - column + SIZE,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    cells[next].focus();
+let cells = [];
+function resizeBoard(size) {
+  if (Number(board.dataset.size) === size && cells.length === size * size) return;
+  board.dataset.size = size;
+  cells = Array.from({ length: size * size }, (_, index) => {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.addEventListener('click', () => move(index, size));
+    cell.addEventListener('keydown', event => {
+      const { row, column } = coordinates(index, size);
+      const next = {
+        ArrowUp: row > 1 ? index - size : index,
+        ArrowDown: row < size ? index + size : index,
+        ArrowLeft: column > 1 ? index - 1 : index,
+        ArrowRight: column < size ? index + 1 : index,
+        Home: index - column + 1,
+        End: index - column + size,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      cells[next].focus();
+    });
+    return cell;
   });
-  board.append(cell);
-  return cell;
-});
+  board.replaceChildren(...cells);
+}
+
+function renderRecords() {
+  const entries = recordEntries(state);
+  element('records-empty').hidden = entries.length > 0;
+  element('records-list').replaceChildren(...entries.map(entry => {
+    const li = document.createElement('li');
+    const key = { free: 'freeRecord', daily: 'dailyRecord', legacyDaily: 'legacyRecord' }[entry.mode];
+    li.textContent = t(key, {
+      size: sizeLabel(entry.size),
+      difficulty: entry.difficulty ? t(entry.difficulty) : '',
+      moves: entry.score,
+      date: entry.day ? dateLabel(entry.day) : t('undated'),
+    });
+    return li;
+  }));
+}
 
 function render() {
-  const { start, moves, day } = puzzle();
-  const lights = boardAfter(start, moves);
+  const active = puzzle();
+  const { start, moves, day } = active;
+  const size = activeSize(active);
+  const lights = boardAfter(size, start, moves);
+  const free = state.mode === 'free';
+  const best = state.best[bestKey(state, active)];
+  const firstMove = free && size === 3 && start === starter && !moves.length && best === undefined;
+  resizeBoard(size);
+  board.classList.toggle('is-solved', !lights);
   cells.forEach((cell, index) => {
     const isOn = Boolean(lights & (1 << index));
     cell.setAttribute('aria-pressed', String(isOn));
-    cell.setAttribute('aria-label', t('cell', { ...coordinates(index), state: t(isOn ? 'on' : 'off') }));
+    cell.setAttribute('aria-label', t('cell', { ...coordinates(index, size), state: t(isOn ? 'on' : 'off') }));
     cell.setAttribute('aria-disabled', String(!lights || moves.length >= MAX_HISTORY));
     cell.classList.toggle('is-hint', index === hint);
+    const suggested = firstMove && index === 4;
+    cell.classList.toggle('is-starter', suggested);
+    if (suggested) cell.setAttribute('aria-describedby', 'status');
+    else cell.removeAttribute('aria-describedby');
   });
-  const best = state.best[bestKey(state.mode, puzzle())];
+  document.documentElement.dataset.theme = state.theme;
+  element('theme-description').textContent = t(state.theme + 'Description');
+  element('theme').value = state.theme;
   element('mode').value = state.mode;
+  element('size').value = state.free.size;
+  element('difficulty').value = state.free.difficulty;
+  element('free-controls').hidden = !free;
+  element('daily-info').hidden = free;
   element('moves').textContent = number(moves.length);
   element('best').textContent = best === undefined ? '—' : number(best);
   element('undo').disabled = moves.length === 0;
   element('reset').disabled = moves.length === 0;
   element('hint').disabled = !lights || moves.length >= MAX_HISTORY;
-  element('new').disabled = state.mode === 'daily' && day === utcDay();
-  element('daily-date').hidden = state.mode !== 'daily';
-  if (day) element('daily-date').textContent = new Intl.DateTimeFormat(locale(), {
-    dateStyle: 'medium', timeZone: 'UTC',
-  }).format(new Date(day));
-  element('status').textContent = announcement
-    ? t(announcement.key, announcement.values)
-    : lights ? t('gameStatus', { count: weight(lights) }) : t('win', { moves: moves.length });
+  element('new').hidden = !free;
+  element('today').hidden = free || (!active.legacy && day === utcDay());
+  if (!free) {
+    element('daily-date').textContent = dateLabel(day);
+    element('daily-desc').textContent = active.legacy ? t('legacyDescription') : t('dailyDescription', {
+      size: sizeLabel(DAILY_SIZE), difficulty: t(DAILY_DIFFICULTY),
+    });
+  }
+  let status = lights ? t('gameStatus', { count: weight(lights) }) : t('win', { moves: moves.length });
+  if (firstMove) status = t('starterPrompt');
+  if (announcement) status = t(announcement.key, announcement.values);
+  if (storageWarning) status += ' ' + t('storageWarning');
+  element('status').textContent = status;
 }
 
 function update(message) {
   announcement = message ? { key: message } : null;
   hint = null;
+  puzzle();
   save();
   render();
 }
 
-function move(index) {
+function move(index, size) {
   const active = puzzle();
-  if (active.moves.length >= MAX_HISTORY || !boardAfter(active.start, active.moves)) return;
+  if (size !== activeSize(active) || active.moves.length >= MAX_HISTORY || !boardAfter(size, active.start, active.moves)) return;
   active.moves.push(index);
-  if (!boardAfter(active.start, active.moves)) recordWin(state, active);
+  if (!boardAfter(size, active.start, active.moves)) recordWin(state, active);
   update();
 }
 
@@ -118,16 +172,31 @@ element('language').addEventListener('change', event => {
   save();
   render();
 });
+element('theme').addEventListener('change', event => {
+  state.theme = event.currentTarget.value;
+  save();
+  render();
+});
 element('mode').addEventListener('change', event => {
-  const next = event.currentTarget.value;
-  state.puzzles[next] = puzzleFor(state, next);
-  state.mode = next;
+  state.mode = event.currentTarget.value;
+  if (state.mode === 'daily') dailyPuzzle(state);
+  update();
+});
+element('size').addEventListener('change', event => {
+  state.free.size = Number(event.currentTarget.value);
+  update();
+});
+element('difficulty').addEventListener('change', event => {
+  state.free.difficulty = event.currentTarget.value;
   update();
 });
 element('new').addEventListener('click', () => {
-  if (state.mode === 'daily' && puzzle().day === utcDay()) return;
-  state.puzzles[state.mode] = freshPuzzle(state.mode, puzzle().start);
-  update(state.mode === 'daily' ? 'dailyStatus' : 'newStatus');
+  freshFreePuzzle(state);
+  update('newStatus');
+});
+element('today').addEventListener('click', () => {
+  dailyPuzzle(state, utcDay(), true);
+  update('dailyStatus');
 });
 element('reset').addEventListener('click', () => {
   puzzle().moves = [];
@@ -138,12 +207,17 @@ element('undo').addEventListener('click', () => {
   update('undoStatus');
 });
 element('hint').addEventListener('click', () => {
-  const { start, moves } = puzzle();
-  const solution = solve(boardAfter(start, moves));
+  const active = puzzle();
+  const size = activeSize(active);
+  const solution = solve(size, boardAfter(size, active.start, active.moves));
   if (!solution) return;
   hint = 31 - Math.clz32(solution & -solution);
-  announcement = { key: 'hintStatus', values: coordinates(hint) };
+  announcement = { key: 'hintStatus', values: coordinates(hint, size) };
   render();
+});
+element('records').addEventListener('click', () => {
+  renderRecords();
+  element('records-dialog').showModal();
 });
 element('help').addEventListener('click', () => {
   element('install-guidance').textContent = t(installGuidance());
@@ -159,7 +233,7 @@ element('install').addEventListener('click', async () => {
   const prompt = installPrompt;
   installPrompt = null;
   element('install').hidden = true;
-  try { await prompt.prompt(); } catch { /* The platform-specific steps remain visible. */ }
+  try { await prompt.prompt(); } catch { /* Keep platform steps available. */ }
 });
 window.addEventListener('appinstalled', () => {
   element('install').hidden = true;
@@ -168,8 +242,8 @@ window.addEventListener('appinstalled', () => {
 
 element('version').textContent = 'v' + VERSION;
 localize();
-save();
-render();
+if (state.mode === 'daily') dailyPuzzle(state);
+update();
 
 if ('serviceWorker' in navigator) {
   const banner = element('update');
@@ -211,9 +285,10 @@ if ('serviceWorker' in navigator) {
     // Online gameplay is independent of service worker registration.
   });
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.mode === 'daily') render();
-});
-setInterval(() => {
-  if (state.mode === 'daily') element('new').disabled = puzzle().day === utcDay();
-}, 30 * 1000);
+function refreshDay() {
+  if (document.visibilityState !== 'visible' || state.mode !== 'daily') return;
+  const active = puzzle();
+  element('today').hidden = !active.legacy && active.day === utcDay();
+}
+document.addEventListener('visibilitychange', refreshDay);
+setInterval(refreshDay, 30 * 1000);

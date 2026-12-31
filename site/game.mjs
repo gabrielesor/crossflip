@@ -1,18 +1,32 @@
-export const SIZE = 5;
-export const COUNT = SIZE * SIZE;
-export const MODES = ['easy', 'medium', 'hard', 'daily'];
-export const FULL = (1 << COUNT) - 1;
+export const SIZES = [2, 3, 4, 5];
+export const DIFFICULTIES = ['easy', 'medium', 'hard'];
+export const MODES = ['free', 'daily'];
+export const THEMES = ['light', 'dark', 'original', 'unicorn', 'terminal'];
+export const DAILY_SIZE = 4;
+export const DAILY_DIFFICULTY = 'medium';
 
-export const crosses = Array.from({ length: COUNT }, (_, index) => {
-  const row = Math.floor(index / SIZE);
-  const column = index % SIZE;
-  let mask = 1 << index;
-  if (row > 0) mask |= 1 << (index - SIZE);
-  if (row < SIZE - 1) mask |= 1 << (index + SIZE);
-  if (column > 0) mask |= 1 << (index - 1);
-  if (column < SIZE - 1) mask |= 1 << (index + 1);
-  return mask;
-});
+export const bands = {
+  2: { easy: [1, 1], medium: [2, 2], hard: [3, 4] },
+  3: { easy: [1, 2], medium: [3, 4], hard: [5, 7] },
+  4: { easy: [1, 2], medium: [3, 4], hard: [5, 7] },
+  5: { easy: [1, 2], medium: [4, 6], hard: [7, 9] },
+};
+
+const crossLists = Object.fromEntries(SIZES.map(size => [
+  size, Array.from({ length: size * size }, (_, index) => {
+    const row = Math.floor(index / size);
+    const column = index % size;
+    let mask = 1 << index;
+    if (row > 0) mask |= 1 << (index - size);
+    if (row < size - 1) mask |= 1 << (index + size);
+    if (column > 0) mask |= 1 << (index - 1);
+    if (column < size - 1) mask |= 1 << (index + 1);
+    return mask;
+  }),
+]));
+
+export const crosses = size => crossLists[size];
+export const fullBoard = size => (1 << (size * size)) - 1;
 
 export function weight(mask) {
   let total = 0;
@@ -23,19 +37,20 @@ export function weight(mask) {
   return total;
 }
 
-export function solve(board) {
+export function solve(size, board) {
+  const tiles = crosses(size);
   let best = null;
   let fewest = Infinity;
-  // Each choice for the first row forces every subsequent move.
-  for (let first = 0; first < 1 << SIZE; first++) {
+  // Enumerate first-row choices. Every lower-row tap is then forced by the light above.
+  for (let first = 0; first < 1 << size; first++) {
     let remaining = board;
     let moves = first;
-    for (let index = 0; index < SIZE; index++) {
-      if (first & (1 << index)) remaining ^= crosses[index];
+    for (let index = 0; index < size; index++) {
+      if (first & (1 << index)) remaining ^= tiles[index];
     }
-    for (let index = SIZE; index < COUNT; index++) {
-      if (remaining & (1 << (index - SIZE))) {
-        remaining ^= crosses[index];
+    for (let index = size; index < tiles.length; index++) {
+      if (remaining & (1 << (index - size))) {
+        remaining ^= tiles[index];
         moves |= 1 << index;
       }
     }
@@ -50,9 +65,20 @@ export function solve(board) {
   return best;
 }
 
+export function boardAfter(size, start, moves) {
+  const tiles = crosses(size);
+  return moves.reduce((board, index) => board ^ tiles[index], start);
+}
+
+export function applyMask(size, mask) {
+  return crosses(size).reduce((board, cross, index) => (
+    mask & (1 << index) ? board ^ cross : board
+  ), 0);
+}
+
 export function dailyRandom(day) {
   let state = 2166136261;
-  for (const character of day) {
+  for (const character of 'daily-v2:' + day) {
     state = Math.imul(state ^ character.charCodeAt(0), 16777619);
   }
   return () => {
@@ -61,27 +87,34 @@ export function dailyRandom(day) {
   };
 }
 
-export function generate(mode, random = Math.random, previous = 0) {
-  const [minimum, maximum] = {
-    easy: [2, 3], medium: [4, 6], hard: [7, 9], daily: [6, 9],
-  }[mode];
-  const target = minimum + Math.floor(random() * (maximum - minimum + 1));
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const cells = crosses.slice();
-    let board = 0;
-    for (let index = 0; index < target; index++) {
-      const choice = index + Math.floor(random() * (COUNT - index));
-      [cells[index], cells[choice]] = [cells[choice], cells[index]];
-      board ^= cells[index];
-    }
-    if (board !== previous && weight(solve(board)) === target) return board;
+function randomBoard(size, target, random) {
+  const tiles = crosses(size).slice();
+  let board = 0;
+  for (let index = 0; index < target; index++) {
+    const choice = index + Math.floor(random() * (tiles.length - index));
+    [tiles[index], tiles[choice]] = [tiles[choice], tiles[index]];
+    board ^= tiles[index];
   }
-  return { easy: 412103, medium: 928475, hard: 3941050, daily: 3941050 }[mode];
+  return board;
 }
 
-export function boardAfter(start, moves) {
-  return moves.reduce((board, index) => board ^ crosses[index], start);
+export function generate(size, difficulty, random = Math.random, previous = 0) {
+  const [minimum, maximum] = bands[size][difficulty];
+  const target = minimum + Math.floor(random() * (maximum - minimum + 1));
+  for (let attempt = 0; attempt < 48; attempt++) {
+    const board = randomBoard(size, target, random);
+    if (board !== previous && board && weight(solve(size, board)) === target) return board;
+  }
+  // With a repeating random source, enumerate fixed-count tap masks deterministically.
+  for (let mask = (1 << minimum) - 1; mask <= fullBoard(size);) {
+    const board = applyMask(size, mask);
+    if (board !== previous && board && weight(solve(size, board)) === minimum) return board;
+    const low = mask & -mask;
+    const carry = mask + low;
+    mask = carry | (((carry ^ mask) >>> 2) / low);
+  }
+  throw new Error('Empty difficulty band for grid size ' + size);
 }
 
 export const utcDay = (date = new Date()) => date.toISOString().slice(0, 10);
-export const starter = crosses[7] ^ crosses[12] ^ crosses[17];
+export const starter = crosses(3)[4];

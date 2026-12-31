@@ -1,22 +1,41 @@
 # Architecture and maintenance
 
-The production app is plain HTML, CSS, and browser modules. GitHub Pages serves the files in `site/`. A GitHub Actions workflow runs tests, audits the artifact and publishes that directory from main when the app, tooling, tests or workflow change. The app uses local storage and requires no account, analytics, backend or external assets. Deployment tooling uses GitHub-maintained Actions, and Node.js and Python are development conveniences.
+The production app is plain HTML, CSS and browser modules. GitHub Pages serves `site/`. GitHub Actions tests, audits and publishes the directory from main when the app, tooling, tests or workflow change. Gameplay requires no account, analytics, backend or external assets. Deployment uses GitHub-maintained Actions. Node.js and Python are development conveniences.
 
-## Puzzles and interface
+## Product decisions
 
-The 25 tiles fit in one integer bitmask. Every generated board starts with all lights off and applies legal moves. Enumerating all 32 first-row move patterns and clearing the rows below finds the shortest solution. Easy targets 2–3 moves, Medium 4–6, Hard 7–9, and Daily 6–9. Daily generation uses a date-seeded random sequence and is shared by everyone. This makes generation and scoring testable without simulating the interface.
+The owner's feedback is recorded in [Wild Horse II](wild-horse-ii.md). The previous Easy board asked too much of a new player, Daily was grouped with difficulty and the visual identity fell short of the desired direction. The new one-tap 3×3 starter is centered so the four directions are visible. Free Play, grid size, difficulty and theme are separate controls. The board remains the focus. Free Play remembers each size and difficulty independently. Daily hides Free Play controls and displays its fixed 4×4 Medium specification without changing Free preferences.
 
-The game presents the board immediately, with one sentence of rules and optional help. Amber fill and a solid center distinguish lit cells from dim cells with a ring. The board supports keyboard and pointer input. Language preference is browser-detected with an English fallback, and an explicit choice takes priority. Chinese uses Simplified Chinese.
+The themes share a tactile board with a shape as well as a color for each state. Light uses indigo and warm yellow, Dark uses ink and mint, Original retrieves the parchment/plum/amber palette and serif branding, Unicorn introduces a lilac palette and an original generated mascot, and Terminal uses dark green and a console palette. Themes use local CSS and system fonts. The mascot WebP is a project-specific generated illustration. It is local and is cached with the shell. Reduced-motion styling and forced-color rules cover all palettes.
 
-Saved state includes the current puzzle per mode, the move list and up to 100 puzzle scores. Browser storage failures leave the current page playable. There is no cross-device synchronization. The 5,000-move cap protects local storage in unusually long sessions. Undo or Reset can continue play.
+## Puzzle calibration
+
+A board uses up to 25 bits. Tapping the corresponding cross uses XOR. To find the shortest solution, the solver enumerates all possible first-row choices. Every following move is forced by the state of the tile immediately above. For each size, all successful candidates are compared by the number of moves. A generated board is accepted only if its independently solved minimum matches the intended band. A deterministic fixed-count scan handles pathological random sequences. The 2×2, 3×3 and 4×4 solver is also cross-checked against exhaustive breadth-first distances.
+
+| Grid | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| 2×2 | 1 | 2 | 3–4 |
+| 3×3 | 1–2 | 3–4 | 5–7 |
+| 4×4 | 1–2 | 3–4 | 5–7 |
+| 5×5 | 1–2 | 4–6 | 7–9 |
+
+Minimum moves are exact. They measure solution length, while unfamiliar patterns and board size can still affect human effort. The 2×2 maximum is four moves. No larger board was added, keeping 5×5 workable on small screens with generous targets. The Daily seed is namespaced and uses the UTC date. Preserve its configuration or version the seed intentionally when changing it. An in-progress Daily remains playable across midnight. The date and the control for today's puzzle remain visible.
+
+## Player data and migration
+
+The version 2 storage key is `crossflip:player:2`. It keeps locale, theme, selected mode, Free settings, one in-progress board per size and difficulty, Daily games keyed by date and version, and best scores. Free scores include size, difficulty and board. Daily scores include date, size and board. Legacy Daily scores preserve their old board keys separately, and the Records dialog labels dates only where the previous schema retained one.
+
+On first launch with version 1 data, the game maps all compatible saved Free games to the equivalent 5×5 difficulty slots. It preserves the language and copies the full saved move sequences. It keeps the old Daily board with its original date and displays it as a legacy 5×5 challenge. Players can keep playing it or open the new 4×4 challenge. Earlier difficulty bands were different, so old saved puzzles are kept exactly. The version 1 record stays in storage as a backup. Repeated launches import improved legacy scores by taking the lower result and use modern saves for active games and preferences. Version 1 tabs left open after migration can still write their old key. Their historic scores merge on the next launch, while conflicting active boards remain in the legacy backup rather than overwriting modern progress.
+
+Scores are local to the profile. A private or full browser store can prevent persistence, and the app reports that while staying playable. If a browser evicts site data or the player clears it, CrossFlip has no server copy. Undo or Reset can continue an unusually long game at the 5,000-move protection cap.
 
 ## Release and rollback
 
-1. Bump the same version in `site/version.mjs` and `site/sw.js` for every deployed app-shell change, including rollbacks. Keep the precache list and public artifact allowlist current.
-2. Run `node --test` and `node scripts/audit.mjs`. Verify local browser behavior using the project subpath.
-3. Publish through the Pages workflow from `main`. Verify the served version and online/offline behavior using a fresh browser, and rehearse the upgrade with a profile that already has the previous worker.
+1. Bump the same version in `site/version.mjs` and `site/sw.js` for every changed shell, including rollbacks. Keep the precache list and public artifact inventory current.
+2. Run `node --test`, `node scripts/audit.mjs` and the browser suite. Use the project subpath locally and in production.
+3. Publish through the Pages workflow from `main`. Verify the served version and online/offline behavior in a fresh browser, then rehearse the upgrade with a profile that already has the previous worker.
 4. Keep stable tags and the release history. Roll back by publishing the previously working contents with a fresh version.
 
-The installation registers a service worker with a cache name scoped by URL and release. A new worker precaches all files before waiting. A player can apply it from the update control. It also activates after the older clients close. A waiting worker leaves an open puzzle playable. The activation event cleans up obsolete CrossFlip caches. The manifest identity, scope, and local-storage schema key must stay stable. Preserve saved-data migrations if the schema changes. The worker checks for new code when an online page becomes visible and periodically during use.
+The worker precaches a complete release before it waits, so an open puzzle stays playable. The update control applies the waiting release on request. Closing the old clients also allows activation. Activation cleans up old caches. The manifest identity, scope and legacy storage key remain stable and migrations cover schema changes. The app checks for updates on reconnection, on visibility changes and periodically while in use.
 
-Never stage the environment file. The deploy workflow uploads the explicit site directory, and its audit checks filenames and credential patterns. Do not copy credential-bearing request headers or shell traces into reports.
+Never stage the environment file. The deploy workflow uploads the explicit site directory. The audit checks its inventory and credential patterns. Do not copy credential-bearing request headers or traces into reports.
