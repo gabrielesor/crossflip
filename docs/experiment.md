@@ -22,7 +22,8 @@ The prompts are preserved above. The original prompt's private local paths are g
 | 1.1.1 app commit | `0422e83`, 2026-12-31 10:51:36 CET |
 | 2.0.0 app commit | `33fca85`, 2026-12-31 11:24:23 CET |
 | 2.0.0 evidence commit | `de9f04f`, 2026-12-31 11:26:11 CET |
+| 3.0.0 app commit | `4b7df09`, 2026-12-31 11:51:39 CET |
 | Deploy execution and timestamps | Linked workflow runs in [verification](verification.md) are the record for individual Actions runs. |
 | Verification volume | Assignment I tested 1,000 generated boards, II and III each tested 2,400. III also verifies 15 authored exercises and traverses all of them in three browser profiles. |
 
-Commit times are timestamps from Git, which include work and waiting on either side. They do not measure active development duration. No consolidated agent token counts, interruption lengths, monetary cost, energy use or total execution duration were captured. The credits interruption establishes no consumption figure. The release asset, test counts, workflow records and production screenshots provide measurable artifacts. Human learning outcomes and physical-device installation remain unmeasured.
+Commit times are timestamps from Git, which include work and waiting on either side. They do not measure active development duration. The recorded GitHub run start-to-last-update intervals were 31 s for 1.0.0, 39 s for 1.1.0, 23 s for 1.1.1, 52 s for 2.0.0 and 42 s for 3.0.0. The 3.0.0 payload has 17 browser-visible files totaling 131,824 bytes uncompressed. These figures measure deployment and artifact size. No consolidated agent token counts, interruption lengths, monetary cost, energy use or total execution duration were captured. The credits interruption establishes no consumption figure. The release asset, test counts, workflow records and production screenshots provide measurable artifacts. Human learning outcomes and physical-device installation remain unmeasured.

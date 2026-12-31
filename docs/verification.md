@@ -2,6 +2,36 @@
 
 [Production application](https://gabrielesor.github.io/crossflip/) · [Wild Horse II brief](wild-horse-ii.md)
 
+## 3.0.0 acceptance
+
+| Requirement | Evidence |
+| --- | --- |
+| Home, recoverable language and three modes | Sticky Home and globe + English Language appear in all views. The browser suite recovered from Chinese and Korean to Italian and English, in Home and Challenging, and verified saved games on navigation. |
+| Authored curriculum | All 15 exercises verified by an exact solver. The browser traversed every exercise in desktop Chrome, Android-profile Chromium and iPhone-profile WebKit. Each exercise exposes contextual text. The hint sequence tested strategy, row and individual tile. |
+| Beginner experience and endpoint | Exact one-tap 3×3 opening with a visible center highlight. The 5×5 Hard finale takes nine taps at minimum. [Curriculum, reasoning and calibration](curriculum.md) |
+| Five mastery tiers and universal celebrations | Browser traversal saw all five earned stamps, separate win and milestone celebration states, and a visible celebration in Free Play, Daily and Challenging. Reduced-motion mode retains the banner. |
+| Progress and reset | Tested unlocking, returning Home midlesson, offline reload, replaying completed exercises, canceling and confirming the journey reset, and keeping a Free record. |
+| Themes, access and offline | Exercised all five themes. Chromium axe WCAG A/AA returned zero violations in the Home and Challenging states scanned. Independent design review covered 320, 375, 768 and 1440 px, and six locale layouts. Browser play continues offline after the shell caches. |
+| Backward compatibility and production | GitHub Pages returned 200 for release 3.0.0. The live 2.0.0 profile detected the waiting worker on reconnection, applied it through the app and preserved the two in-progress modes, Italian, Unicorn and a record. The manifest remained byte-identical and the older cache was removed. The migrated profile completed its first Challenging puzzle offline. All 17 public files matched the audited payload byte for byte and contained no project token. |
+| MIMO and release handoff | [Experiment record](experiment.md), [brief](wild-horse-iii.md), [curriculum](curriculum.md), [design and storage](architecture.md), three original prompts, screenshots, source and reproducible checks. |
+
+A separate local browser replay served the archived 2.0.0 and 3.0.0 snapshots at one origin. It verified that the waiting worker activated after the old tab closed without an update-button click, and preserved a Korean preference and an in-progress 5×5 Medium game.
+
+### Production screenshots
+
+[Home](evidence/3.0.0/desktop-home.jpg) · [Unicorn lesson on mobile](evidence/3.0.0/mobile-challenge.jpg) · [First achievement](evidence/3.0.0/desktop-badge.jpg) · [Finale](evidence/3.0.0/desktop-finale.jpg) · [WebKit Home](evidence/3.0.0/webkit-home.jpg)
+
+### Verification scope
+
+Eleven Node tests passed, including 2,400 generated puzzles for all Free Play configurations and independent exhaustive distance tables for boards through 4×4. The retained browser suite covers all six languages, the twelve Free configurations, Daily, install checks and offline play. The teacher suite covers the requirements above and runs with the same temporary Playwright and axe installation:
+
+```sh
+CROSSFLIP_BROWSER_TOOLS="$tool_dir" node scripts/browser-check.mjs https://gabrielesor.github.io/crossflip/ 3.0.0
+CROSSFLIP_BROWSER_TOOLS="$tool_dir" node scripts/teacher-check.mjs https://gabrielesor.github.io/crossflip/
+```
+
+The launch layout and curriculum were evaluated in browsers. Educational effectiveness, humor and learning time require observation of real players. Physical-device iOS and Android home-screen installation and OS-level experience remain unverified.
+
 ## 2.0.0 acceptance
 
 | Requirement | Evidence |
@@ -39,6 +69,7 @@ Two fresh browsers loaded production 1.1.1 before deployment. Both detected 2.0.
 | 1.1.0 | `5778fb00d82c3376c661e2e14d5740a7049722c3` | [Successful push deployment](https://github.com/gabrielesor/crossflip/actions/runs/52942312109) | HTTP 200, updated instructions and actual two-context upgrade. |
 | 1.1.1 | `0422e838130551d64f80cdfe1587e9239f3e8917` | [Successful push deployment](https://github.com/gabrielesor/crossflip/actions/runs/52942984475) | HTTP 200, three-platform browser suite passed locally and in production, live upgrade from 1.1.0 passed. |
 | 2.0.0 | `33fca85e3e1fe514582b354d5df22efb32e2f4f7` | [Successful push deployment](https://github.com/gabrielesor/crossflip/actions/runs/52947581123) | HTTP 200, local and production browser QA, two independently verified 1.1.1 migrations. |
+| 3.0.0 | `4b7df0907310a3ab7702fbdb55e41269cc0d24a0` | [Successful push deployment](https://github.com/gabrielesor/crossflip/actions/runs/52951339648) | HTTP 200, full curriculum traversal in three browser profiles, live 2.0.0 migration. |
 
 ## Reproduce the checks
 
