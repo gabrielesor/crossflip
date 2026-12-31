@@ -9,7 +9,7 @@ const keys = [
 
 const messages = {
   en: [
-    'Tap a tile to flip it and its neighbors. Turn every light off.',
+    'Tap a tile to flip it and its neighbors above, below, left and right. Turn every light off.',
     'Language', 'Help', 'Puzzle', 'Easy', 'Medium', 'Hard', 'Daily',
     'Moves', 'Best', 'New puzzle', 'Reset', 'Undo', 'Hint', 'How to play',
     'Tap any tile to flip it and the tiles directly above, below, left and right. Turn all the lights off to win. Your best score is the fewest moves used on this puzzle. The daily puzzle changes at midnight UTC.',
@@ -24,7 +24,7 @@ const messages = {
     'Today’s puzzle is ready.', '{count} lights on.', 'Update could not start. Try again.', 'Settings',
   ],
   it: [
-    'Tocca una casella per invertire il suo stato e quello delle vicine. Spegni tutte le luci.',
+    'Tocca una casella per invertire il suo stato e quello delle caselle sopra, sotto, a sinistra e a destra. Spegni tutte le luci.',
     'Lingua', 'Aiuto', 'Schema', 'Facile', 'Medio', 'Difficile', 'Del giorno',
     'Mosse', 'Record', 'Nuovo schema', 'Ricomincia', 'Annulla', 'Suggerimento', 'Come si gioca',
     'Tocca una casella per accendere o spegnere quella casella e quelle subito sopra, sotto, a sinistra e a destra. Spegni tutte le luci per vincere. Il record è il minor numero di mosse per questo schema. Lo schema del giorno cambia a mezzanotte UTC.',
@@ -39,7 +39,7 @@ const messages = {
     'Lo schema del giorno è pronto.', 'Luci accese: {count}.', 'Impossibile avviare l’aggiornamento. Riprova.', 'Impostazioni',
   ],
   es: [
-    'Toca una casilla para cambiar su estado y el de las vecinas. Apaga todas las luces.',
+    'Toca una casilla para cambiarla junto con las de arriba, abajo, a la izquierda y a la derecha. Apaga todas las luces.',
     'Idioma', 'Ayuda', 'Tablero', 'Fácil', 'Medio', 'Difícil', 'Del día',
     'Movimientos', 'Récord', 'Nuevo tablero', 'Reiniciar', 'Deshacer', 'Pista', 'Cómo se juega',
     'Toca una casilla para encender o apagar esa casilla y las que están justo arriba, abajo, a la izquierda y a la derecha. Apaga todas las luces para ganar. Tu récord es el menor número de movimientos en este tablero. El tablero del día cambia a medianoche UTC.',
@@ -54,7 +54,7 @@ const messages = {
     'El tablero del día está listo.', 'Luces encendidas: {count}.', 'No se pudo iniciar la actualización. Inténtalo de nuevo.', 'Ajustes',
   ],
   sl: [
-    'Dotakni se polja, da spremeniš stanje njega in sosednjih polj. Ugasni vse luči.',
+    'Dotakni se polja, da preklopiš njega in polja nad, pod, levo in desno od njega. Ugasni vse luči.',
     'Jezik', 'Pomoč', 'Uganka', 'Lahka', 'Srednja', 'Težka', 'Dnevna',
     'Poteze', 'Rekord', 'Nova uganka', 'Ponastavi', 'Razveljavi', 'Namig', 'Kako igrati',
     'Dotakni se polja, da prižgeš ali ugasneš njega in polja neposredno nad, pod, levo in desno od njega. Za zmago ugasni vse luči. Tvoj rekord je najmanjše število potez pri tej uganki. Dnevna uganka se zamenja ob polnoči po UTC.',
@@ -69,7 +69,7 @@ const messages = {
     'Dnevna uganka je pripravljena.', 'Prižgane luči: {count}.', 'Posodobitve ni bilo mogoče začeti. Poskusi znova.', 'Nastavitve',
   ],
   zh: [
-    '点击一个格子，切换它和相邻格子的亮灭状态。熄灭所有灯。',
+    '点击一个格子，切换它和上下左右格子的亮灭状态。熄灭所有灯。',
     '语言', '帮助', '关卡', '简单', '中等', '困难', '每日挑战',
     '步数', '最佳', '新关卡', '重置', '撤销', '提示', '玩法',
     '点击任意格子，可同时切换它和正上、正下、正左、正右格子的亮灭状态。熄灭所有灯即可获胜。最佳成绩是完成本关的最少步数。每日挑战在协调世界时（UTC）零点更新。',
@@ -84,7 +84,7 @@ const messages = {
     '今日挑战已就绪。', '还有 {count} 盏灯亮着。', '无法开始更新。请重试。', '设置',
   ],
   ko: [
-    '칸을 누르면 그 칸과 이웃 칸의 불이 바뀝니다. 모든 불을 끄세요.',
+    '칸을 누르면 그 칸과 상하좌우 칸의 불이 바뀝니다. 모든 불을 끄세요.',
     '언어', '도움말', '퍼즐', '쉬움', '보통', '어려움', '오늘의 퍼즐',
     '이동 수', '최고 기록', '새 퍼즐', '다시 시작', '되돌리기', '힌트', '게임 방법',
     '칸을 누르면 그 칸과 바로 위, 아래, 왼쪽, 오른쪽 칸의 불이 켜지거나 꺼집니다. 모든 불을 끄면 성공입니다. 최고 기록은 이 퍼즐을 푸는 데 사용한 최소 이동 수입니다. 오늘의 퍼즐은 UTC 자정에 바뀝니다.',

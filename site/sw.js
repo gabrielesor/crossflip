@@ -1,5 +1,5 @@
 /* Each release precaches one coherent shell. Keep the version in sync with version.mjs. */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const scope = self.registration.scope;
 const prefix = 'crossflip:' + scope + ':';
 const cacheName = prefix + VERSION;
