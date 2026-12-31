@@ -1,3 +1,5 @@
+import { teacherCopy } from './teacher-copy.mjs';
+
 const keys = [
   'instructions', 'language', 'help', 'mode', 'easy', 'medium', 'hard', 'daily',
   'moves', 'best', 'new', 'reset', 'undo', 'hint', 'howToPlay', 'rules',
@@ -188,6 +190,7 @@ export const translations = Object.fromEntries(Object.entries(messages).map(([lo
   locale, Object.fromEntries([
     ...keys.map((key, index) => [key, values[index]]),
     ...editionKeys.map((key, index) => [key, edition[locale][index]]),
+    ...teacherCopy(locale),
   ]),
 ]));
 

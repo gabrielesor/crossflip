@@ -1,10 +1,10 @@
 /* Each release precaches one coherent shell. Keep the version in sync with version.mjs. */
-const VERSION = '2.0.0';
+const VERSION = '3.0.0';
 const scope = self.registration.scope;
 const prefix = 'crossflip:' + scope + ':';
 const cacheName = prefix + VERSION;
 const assets = [
-  'index.html', 'styles.css', 'app.mjs', 'game.mjs', 'i18n.mjs', 'state.mjs', 'version.mjs',
+  'index.html', 'styles.css', 'app.mjs', 'game.mjs', 'i18n.mjs', 'state.mjs', 'curriculum.mjs', 'learning.mjs', 'teacher-copy.mjs', 'version.mjs',
   'manifest.webmanifest', 'assets/unicorn.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable.png',
 ];

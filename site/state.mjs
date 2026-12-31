@@ -3,6 +3,7 @@ import {
   dailyRandom, fullBoard, generate, solve, starter, utcDay,
 } from './game.mjs';
 import { languages } from './i18n.mjs';
+import { readJourney } from './learning.mjs';
 
 export const STORAGE_KEY = 'crossflip:player:2';
 export const LEGACY_KEY = 'crossflip:player:1';
@@ -42,6 +43,8 @@ function collectScores(record) {
 function readModern(saved) {
   const state = {
     schema: 2,
+    screen: saved?.screen === 'home' || !saved ? 'home' : 'play',
+    learning: readJourney(saved?.learning, MAX_HISTORY),
     locale: languages.includes(saved?.locale) ? saved.locale : null,
     theme: THEMES.includes(saved?.theme) ? saved.theme : 'light',
     mode: MODES.includes(saved?.mode) ? saved.mode : 'free',
@@ -82,6 +85,7 @@ function migrateLegacy(state, legacy, importGames) {
     state.best[newKey] = Math.min(state.best[newKey] ?? Infinity, score);
   }
   if (!importGames) return state;
+  state.screen = 'play';
   state.locale = languages.includes(legacy.locale) ? legacy.locale : null;
   state.mode = legacy.mode === 'daily' ? 'daily' : 'free';
   state.free = { size: 5, difficulty: DIFFICULTIES.includes(legacy.mode) ? legacy.mode : 'easy' };

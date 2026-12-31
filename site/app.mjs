@@ -4,6 +4,8 @@ import {
   STORAGE_KEY, LEGACY_KEY, MAX_HISTORY, readState, freePuzzle, freshFreePuzzle,
   dailyPuzzle, bestKey, recordWin, recordEntries,
 } from './state.mjs';
+import { curriculum, getExercise, tiers } from './curriculum.mjs';
+import { countCompleted, isUnlocked, nextUnfinished, readJourney, recordExercise, selectExercise } from './learning.mjs';
 import { VERSION } from './version.mjs';
 
 const element = id => document.getElementById(id);
@@ -18,13 +20,30 @@ const t = (key, values) => translate(locale(), key, values);
 const number = value => new Intl.NumberFormat(locale()).format(value);
 const sizeLabel = size => number(size) + '×' + number(size);
 const dateLabel = day => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day));
-const puzzle = () => state.mode === 'free' ? freePuzzle(state) : (state.daily.games[state.daily.active] ?? dailyPuzzle(state));
-const activeSize = active => state.mode === 'free' ? state.free.size : active.legacy ? 5 : DAILY_SIZE;
+const learning = () => state.learning;
+const lesson = () => getExercise(learning().selected);
+function puzzle() {
+  if (state.mode === 'free') return freePuzzle(state);
+  if (state.mode === 'daily') return state.daily.games[state.daily.active] ?? dailyPuzzle(state);
+  const exercise = lesson();
+  return { start: exercise.start, moves: learning().games[exercise.id] ??= [] };
+}
+
+function activeSize(active) {
+  if (state.mode === 'challenging') return lesson().size;
+  if (state.mode === 'daily') return active.legacy ? 5 : DAILY_SIZE;
+  return state.free.size;
+}
+
+const tierKey = (prefix, id) => prefix + id[0].toUpperCase() + id.slice(1);
+const tierName = id => t(tierKey('tier', id));
 
 let hint = null;
 let announcement = null;
 let installPrompt;
 let storageWarning = false;
+let hintStage = 0;
+let celebration = null;
 
 function save() {
   try {
@@ -101,14 +120,71 @@ function renderRecords() {
   }));
 }
 
+function renderJourney(exercise, solved) {
+  const progress = countCompleted(learning());
+  const gauge = element('journey-progress');
+  gauge.max = curriculum.length;
+  gauge.value = progress;
+  element('exercise-title').textContent = t('exerciseStep', {
+    number: exercise.index + 1, name: t('title_' + exercise.id),
+  });
+  const challenge = exercise.size === 5 && exercise.minimum >= 7 ? 'hard'
+    : exercise.size === 4 && exercise.minimum >= 5 ? 'hard'
+    : exercise.minimum <= 2 ? 'easy' : 'medium';
+  element('exercise-spec').textContent = t('exerciseSpec', { size: sizeLabel(exercise.size), difficulty: t(challenge) });
+  element('exercise-context').textContent = t('lesson_' + exercise.id);
+  element('journey-count').textContent = progress === curriculum.length
+    ? t('journeyDone') : t('journeyCount', { done: progress, total: curriculum.length });
+  const tierItems = tiers.map((tier, index) => {
+    const item = document.createElement('li');
+    const earned = progress >= tier.end;
+    item.dataset.earned = String(earned);
+    item.dataset.tier = String(index + 1);
+    const name = document.createElement('span');
+    const status = document.createElement('small');
+    name.textContent = tierName(tier.id);
+    status.textContent = t(earned ? 'earned' : 'upcoming');
+    item.append(name, status);
+    return item;
+  });
+  element('journey-tiers').replaceChildren(...tierItems);
+  element('journey-steps').replaceChildren(...curriculum.map(step => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.disabled = !isUnlocked(learning(), step);
+    button.dataset.exercise = step.id;
+    button.dataset.completed = String(Boolean(learning().completed[step.id]));
+    if (step === exercise) button.setAttribute('aria-current', 'step');
+    button.textContent = t('exerciseStep', { number: step.index + 1, name: t('title_' + step.id) });
+    item.append(button);
+    return item;
+  }));
+  const next = element('next-exercise');
+  next.hidden = !solved || exercise.index === curriculum.length - 1;
+  next.textContent = t('nextExercise');
+}
+
 function render() {
+  const home = state.screen === 'home';
+  const teacher = state.mode === 'challenging';
+  const daily = state.mode === 'daily';
+  const free = state.mode === 'free';
+  element('home-view').hidden = !home;
+  element('play-view').hidden = home;
+  element('home-continue').textContent = t(countCompleted(learning()) || Object.values(learning().games).some(moves => moves.length)
+    ? 'continueJourney' : 'startChallenge');
+  document.documentElement.dataset.theme = state.theme;
+  element('theme-description').textContent = t(state.theme + 'Description');
+  element('theme').value = state.theme;
+  if (home) return;
   const active = puzzle();
   const { start, moves, day } = active;
   const size = activeSize(active);
   const lights = boardAfter(size, start, moves);
-  const free = state.mode === 'free';
-  const best = state.best[bestKey(state, active)];
-  const firstMove = free && size === 3 && start === starter && !moves.length && best === undefined;
+  const best = teacher ? learning().completed[lesson().id] : state.best[bestKey(state, active)];
+  const firstMove = (free || (teacher && lesson().index === 0)) && size === 3
+    && start === starter && !moves.length && best === undefined;
   resizeBoard(size);
   board.classList.toggle('is-solved', !lights);
   cells.forEach((cell, index) => {
@@ -122,22 +198,29 @@ function render() {
     if (suggested) cell.setAttribute('aria-describedby', 'status');
     else cell.removeAttribute('aria-describedby');
   });
-  document.documentElement.dataset.theme = state.theme;
-  element('theme-description').textContent = t(state.theme + 'Description');
-  element('theme').value = state.theme;
   element('mode').value = state.mode;
   element('size').value = state.free.size;
   element('difficulty').value = state.free.difficulty;
   element('free-controls').hidden = !free;
-  element('daily-info').hidden = free;
+  element('daily-info').hidden = !daily;
+  element('lesson').hidden = !teacher;
+  element('journey').hidden = !teacher;
+  element('next-exercise').hidden = true;
+  if (teacher) renderJourney(lesson(), !lights);
+  const badge = element('celebration');
+  badge.hidden = !celebration;
+  badge.dataset.level = celebration?.tier ? 'milestone' : 'win';
+  badge.dataset.burst = celebration ? 'on' : 'off';
+  element('celebration-text').textContent = celebration?.tier ? t('achievement', { tier: tierName(celebration.tier) }) : t('celebrate');
   element('moves').textContent = number(moves.length);
   element('best').textContent = best === undefined ? '—' : number(best);
   element('undo').disabled = moves.length === 0;
   element('reset').disabled = moves.length === 0;
+  element('hint').textContent = t(teacher && hintStage > 0 && hintStage < 3 ? 'moreHint' : 'hint');
   element('hint').disabled = !lights || moves.length >= MAX_HISTORY;
   element('new').hidden = !free;
-  element('today').hidden = free || (!active.legacy && day === utcDay());
-  if (!free) {
+  element('today').hidden = !daily || (!active.legacy && day === utcDay());
+  if (daily) {
     element('daily-date').textContent = dateLabel(day);
     element('daily-desc').textContent = active.legacy ? t('legacyDescription') : t('dailyDescription', {
       size: sizeLabel(DAILY_SIZE), difficulty: t(DAILY_DIFFICULTY),
@@ -146,14 +229,17 @@ function render() {
   let status = lights ? t('gameStatus', { count: weight(lights) }) : t('win', { moves: moves.length });
   if (firstMove) status = t('starterPrompt');
   if (announcement) status = t(announcement.key, announcement.values);
+  if (celebration?.tier) status += ' ' + t('achievement', { tier: tierName(celebration.tier) });
   if (storageWarning) status += ' ' + t('storageWarning');
   element('status').textContent = status;
 }
 
-function update(message) {
+function update(message, victory = null) {
   announcement = message ? { key: message } : null;
   hint = null;
-  puzzle();
+  hintStage = 0;
+  celebration = victory;
+  if (state.screen === 'play') puzzle();
   save();
   render();
 }
@@ -162,8 +248,15 @@ function move(index, size) {
   const active = puzzle();
   if (size !== activeSize(active) || active.moves.length >= MAX_HISTORY || !boardAfter(size, active.start, active.moves)) return;
   active.moves.push(index);
-  if (!boardAfter(size, active.start, active.moves)) recordWin(state, active);
-  update();
+  let victory = null;
+  if (!boardAfter(size, active.start, active.moves)) {
+    if (state.mode === 'challenging') victory = { tier: recordExercise(learning(), lesson()) };
+    else {
+      recordWin(state, active);
+      victory = {};
+    }
+  }
+  update(null, victory);
 }
 
 element('language').addEventListener('change', event => {
@@ -177,10 +270,49 @@ element('theme').addEventListener('change', event => {
   save();
   render();
 });
-element('mode').addEventListener('change', event => {
-  state.mode = event.currentTarget.value;
-  if (state.mode === 'daily') dailyPuzzle(state);
+function openMode(mode, fromHome = false) {
+  state.screen = 'play';
+  state.mode = mode;
+  if (mode === 'daily') dailyPuzzle(state);
+  if (mode === 'challenging' && fromHome) {
+    const active = puzzle();
+    const next = nextUnfinished(learning());
+    if (next && !boardAfter(lesson().size, active.start, active.moves)) selectExercise(learning(), next.id);
+  }
   update();
+  if (fromHome) element(mode === 'challenging' ? 'exercise-title' : 'mode').focus();
+}
+
+function goToExercise(id) {
+  if (!selectExercise(learning(), id)) return;
+  update();
+  element('exercise-title').focus();
+}
+
+element('home').addEventListener('click', () => {
+  state.screen = 'home';
+  update();
+  element('home-title').focus();
+});
+document.querySelectorAll('[data-play]').forEach(button => {
+  button.addEventListener('click', () => openMode(button.dataset.play, true));
+});
+element('mode').addEventListener('change', event => openMode(event.currentTarget.value));
+element('journey-steps').addEventListener('click', event => {
+  const button = event.target.closest('button[data-exercise]');
+  if (button) goToExercise(button.dataset.exercise);
+});
+element('next-exercise').addEventListener('click', () => {
+  const next = curriculum[lesson().index + 1];
+  if (next) goToExercise(next.id);
+});
+element('reset-journey').addEventListener('click', () => element('reset-journey-dialog').showModal());
+element('confirm-journey-reset').addEventListener('click', event => {
+  event.preventDefault();
+  element('reset-journey-dialog').close();
+  state.learning = readJourney(null, MAX_HISTORY);
+  update();
+  element('exercise-title').focus();
 });
 element('size').addEventListener('change', event => {
   state.free.size = Number(event.currentTarget.value);
@@ -199,7 +331,7 @@ element('today').addEventListener('click', () => {
   update('dailyStatus');
 });
 element('reset').addEventListener('click', () => {
-  puzzle().moves = [];
+  puzzle().moves.length = 0;
   update('resetStatus');
 });
 element('undo').addEventListener('click', () => {
@@ -211,8 +343,16 @@ element('hint').addEventListener('click', () => {
   const size = activeSize(active);
   const solution = solve(size, boardAfter(size, active.start, active.moves));
   if (!solution) return;
-  hint = 31 - Math.clz32(solution & -solution);
-  announcement = { key: 'hintStatus', values: coordinates(hint, size) };
+  const candidate = 31 - Math.clz32(solution & -solution);
+  const location = coordinates(candidate, size);
+  const teacher = state.mode === 'challenging';
+  if (teacher) hintStage = Math.min(3, hintStage + 1);
+  if (teacher && hintStage === 1) announcement = { key: tierKey('hint', tiers[lesson().tier].id) };
+  else if (teacher && hintStage === 2) announcement = { key: 'hintRow', values: location };
+  else {
+    hint = candidate;
+    announcement = { key: 'hintStatus', values: location };
+  }
   render();
 });
 element('records').addEventListener('click', () => {
@@ -286,7 +426,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 function refreshDay() {
-  if (document.visibilityState !== 'visible' || state.mode !== 'daily') return;
+  if (document.visibilityState !== 'visible' || state.screen !== 'play' || state.mode !== 'daily') return;
   const active = puzzle();
   element('today').hidden = !active.legacy && active.day === utcDay();
 }

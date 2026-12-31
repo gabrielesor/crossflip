@@ -39,3 +39,10 @@ Scores are local to the profile. A private or full browser store can prevent per
 The worker precaches a complete release before it waits, so an open puzzle stays playable. The update control applies the waiting release on request. Closing the old clients also allows activation. Activation cleans up old caches. The manifest identity, scope and legacy storage key remain stable and migrations cover schema changes. The app checks for updates on reconnection, on visibility changes and periodically while in use.
 
 Never stage the environment file. The deploy workflow uploads the explicit site directory. The audit checks its inventory and credential patterns. Do not copy credential-bearing request headers or traces into reports.
+
+
+## Home and the third mode
+
+Home presents Free Play, Daily Challenge and Challenging without changing the saved boards. Home and the play view share a sticky native language selector with an English recovery label. Existing profiles resume play on upgrade. Fresh profiles see Home before a one-tap Free or Challenging starter. The theme remains a separate preference.
+
+The [curriculum](curriculum.md) is immutable data in `site/curriculum.mjs`, and `site/learning.mjs` enforces sequential unlocks and validates move lists. The app persists a `learning` object and `screen` alongside the existing version 2 fields. Achievements derive from saved best completions, avoiding inconsistent state. Celebration is ephemeral and respects reduced motion. Update precaching includes every curriculum and language module.

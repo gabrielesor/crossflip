@@ -1,6 +1,6 @@
 export const SIZES = [2, 3, 4, 5];
 export const DIFFICULTIES = ['easy', 'medium', 'hard'];
-export const MODES = ['free', 'daily'];
+export const MODES = ['free', 'daily', 'challenging'];
 export const THEMES = ['light', 'dark', 'original', 'unicorn', 'terminal'];
 export const DAILY_SIZE = 4;
 export const DAILY_DIFFICULTY = 'medium';

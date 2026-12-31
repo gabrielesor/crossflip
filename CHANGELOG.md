@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0
+
+- Add Home and a sticky language selector with a globe, fixed English label and native language names.
+- Add Challenging, a handcrafted 15-exercise journey with five mastery tiers and progressive hints.
+- Save exercise progress and support revisiting and confirmed journey reset.
+- Celebrate every victory and award distinct milestone stamps across all themes.
+- Keep existing Free and Daily saves, records, preferences, offline play and app identity.
+
 ## 2.0.0
 
 - Separate Free Play and Daily Challenge from grid size, difficulty and theme.

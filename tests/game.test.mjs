@@ -163,7 +163,7 @@ test('locale detection and all six bundles retain corresponding interpolation fi
     for (const [key, reference] of Object.entries(translations.en)) {
       const message = translations[language][key];
       assert.ok(message, language + ': ' + key);
-      assert.deepEqual(message.match(/\{\w+\}/g), reference.match(/\{\w+\}/g));
+      assert.deepEqual((message.match(/\{\w+\}/g) ?? []).sort(), (reference.match(/\{\w+\}/g) ?? []).sort());
     }
     assert.ok(!translate(language, 'cell', { row: 1, column: 5, state: translate(language, 'on') }).includes('{'));
   }

@@ -73,6 +73,7 @@ async function platform(name, settings) {
     page.on('pageerror', error => errors.push(error.message));
     assert.equal((await page.goto(url)).status(), 200);
     await assertReady(page);
+    await page.locator('[data-play=free]').click();
     await assertFits(page);
     assert.equal(await page.locator('#language').inputValue(), 'en');
     assert.equal(await page.locator('#mode').inputValue(), 'free');
