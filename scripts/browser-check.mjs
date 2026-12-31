@@ -8,7 +8,7 @@ const require = createRequire(resolve(toolDirectory, 'package.json'));
 const { chromium, devices, webkit } = require('playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const url = process.argv[2] ?? 'http://127.0.0.1:4173/crossflip/';
-const version = process.argv[3] ?? '1.1.0';
+const version = process.argv[3] ?? '1.1.1';
 const screenshotDirectory = process.env.CROSSFLIP_SCREENSHOTS;
 const standard = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 

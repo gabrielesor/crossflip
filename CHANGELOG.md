@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Serve service-worker JavaScript with the correct MIME type in local development.
+- Limit automatic Pages builds to application, tooling, test and workflow changes.
+
 ## 1.1.0
 
 - Clarify the orthogonal flipping rule in all six quick-start translations.

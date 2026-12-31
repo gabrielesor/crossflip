@@ -2,6 +2,11 @@ name: Deploy CrossFlip
 on:
   push:
     branches: [main]
+    paths:
+      - 'site/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions: {}
