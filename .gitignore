@@ -1,0 +1,7 @@
+SETENV.sh
+.env
+.env.*
+node_modules/
+.DS_Store
+playwright-report/
+test-results/

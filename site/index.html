@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5eddd">
+  <meta name="description" content="Turn off every tile. A free cross-flipping puzzle you can play offline.">
+  <title>CrossFlip</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="intro">
+      <img class="brand-mark" src="icons/icon-192.png" alt="" width="58" height="58">
+      <h1>Cross<span>Flip</span></h1>
+      <p class="instructions" data-i18n="instructions">Tap a tile to flip it and its neighbors up, down, left, and right. Turn them all off.</p>
+    </header>
+
+    <div class="utility" role="group" aria-label="Settings" data-i18n-aria="settings">
+      <label class="sr-only" for="language" data-i18n="language">Language</label>
+      <select id="language">
+        <option value="en" lang="en">English</option>
+        <option value="it" lang="it">Italiano</option>
+        <option value="es" lang="es">Español</option>
+        <option value="sl" lang="sl">Slovenščina</option>
+        <option value="zh" lang="zh">简体中文</option>
+        <option value="ko" lang="ko">한국어</option>
+      </select>
+      <button id="help" type="button" class="quiet" aria-haspopup="dialog" data-i18n="help">Help</button>
+    </div>
+
+    <section class="play">
+      <div class="scoreboard">
+        <div class="mode-control">
+          <label for="mode" data-i18n="mode">Puzzle</label>
+          <select id="mode">
+            <option value="easy" data-i18n="easy">Easy</option>
+            <option value="medium" data-i18n="medium">Medium</option>
+            <option value="hard" data-i18n="hard">Hard</option>
+            <option value="daily" data-i18n="daily">Daily</option>
+          </select>
+        </div>
+        <dl class="scores">
+          <div>
+            <dt data-i18n="moves">Moves</dt>
+            <dd id="moves">0</dd>
+          </div>
+          <div>
+            <dt data-i18n="best">Best</dt>
+            <dd id="best">—</dd>
+          </div>
+        </dl>
+      </div>
+
+      <p id="daily-date" class="daily-date" hidden></p>
+      <div class="board-frame">
+        <div id="board" class="board" role="group" aria-label="Puzzle board" data-i18n-aria="boardLabel"></div>
+      </div>
+
+      <div class="controls">
+        <button id="undo" type="button" class="quiet" data-i18n="undo" disabled>Undo</button>
+        <button id="reset" type="button" class="quiet" data-i18n="reset">Reset</button>
+        <button id="hint" type="button" class="quiet" data-i18n="hint">Hint</button>
+        <button id="new" type="button" class="primary" data-i18n="new">New puzzle</button>
+      </div>
+      <p id="status" class="status" role="status" aria-atomic="true"></p>
+      <button id="update" type="button" class="quiet update" data-i18n="update" hidden>Update available</button>
+
+      <noscript><p class="status">Enable JavaScript to play CrossFlip.</p></noscript>
+    </section>
+
+    <footer><span id="version"></span></footer>
+  </main>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title" data-i18n="howToPlay">How to play</h2>
+    <p data-i18n="rules">Tap any tile to switch it and its neighbors up, down, left, and right. Win by turning every tile off.</p>
+    <h3 data-i18n="installTitle">Install CrossFlip</h3>
+    <p id="install-guidance"></p>
+    <form method="dialog" class="dialog-actions">
+      <button id="install" type="button" class="quiet" data-i18n="install" hidden>Install</button>
+      <button id="close-help" type="submit" class="primary" data-i18n="close" autofocus>Close</button>
+    </form>
+  </dialog>
+</body>
+</html>
